@@ -108,9 +108,9 @@ def main():
     parser.add_argument(
         "--model",
         nargs="+",
-        default=["all"],
+        default=["lstm"],
         choices=["lstm", "gru", "saes", "all"],
-        help="Model(s) to evaluate (default: all).")
+        help="Model(s) to evaluate (default: lstm).")
     args = parser.parse_args()
 
     model_loaders = {
