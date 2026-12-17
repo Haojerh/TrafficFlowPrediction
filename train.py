@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 from data.data import process_data
 from model import model
-from keras.models import Model
-from keras.callbacks import EarlyStopping
+from tf_keras.models import Model
+from tf_keras.callbacks import EarlyStopping
 warnings.filterwarnings("ignore")
 
 
@@ -56,8 +56,8 @@ def train_seas(models, X_train, y_train, name, config):
     for i in range(len(models) - 1):
         if i > 0:
             p = models[i - 1]
-            hidden_layer_model = Model(input=p.input,
-                                       output=p.get_layer('hidden').output)
+            hidden_layer_model = Model(inputs=p.input,
+                                       outputs=p.get_layer('hidden').output)
             temp = hidden_layer_model.predict(temp)
 
         m = models[i]
@@ -82,11 +82,22 @@ def main(argv):
     parser.add_argument(
         "--model",
         default="lstm",
+        choices=["lstm", "gru", "saes"],
         help="Model to train.")
+    parser.add_argument(
+        "--epochs",
+        type=int,
+        default=600,
+        help="Number of training epochs.")
+    parser.add_argument(
+        "--batch",
+        type=int,
+        default=256,
+        help="Training batch size.")
     args = parser.parse_args()
 
     lag = 12
-    config = {"batch": 256, "epochs": 600}
+    config = {"batch": args.batch, "epochs": args.epochs}
     file1 = 'data/train.csv'
     file2 = 'data/test.csv'
     X_train, y_train, _, _, _ = process_data(file1, file2, lag)

@@ -1,17 +1,27 @@
 """
 Traffic Flow Prediction with Neural Networks(SAEs、LSTM、GRU).
 """
+import argparse
 import math
 import warnings
 import numpy as np
 import pandas as pd
 from data.data import process_data
-from keras.models import load_model
-from keras.utils.vis_utils import plot_model
+from tf_keras.layers import GRU
+from tf_keras.models import load_model
+from tf_keras.utils import plot_model
 import sklearn.metrics as metrics
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 warnings.filterwarnings("ignore")
+
+
+class LegacyGRU(GRU):
+    """GRU layer wrapper that defaults reset_after=False for Keras 2.1 weights."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault('reset_after', False)
+        super().__init__(*args, **kwargs)
 
 
 def MAPE(y_true, y_pred):
@@ -94,11 +104,23 @@ def plot_results(y_true, y_preds, names):
 
 
 def main():
-    lstm = load_model('model/lstm.h5')
-    gru = load_model('model/gru.h5')
-    saes = load_model('model/saes.h5')
-    models = [lstm, gru, saes]
-    names = ['LSTM', 'GRU', 'SAEs']
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--model",
+        nargs="+",
+        default=["all"],
+        choices=["lstm", "gru", "saes", "all"],
+        help="Model(s) to evaluate (default: all).")
+    args = parser.parse_args()
+
+    model_loaders = {
+        'lstm': ('LSTM', lambda: load_model('model/lstm.h5', compile=False)),
+        'gru': ('GRU', lambda: load_model('model/gru.h5', custom_objects={'GRU': LegacyGRU}, compile=False)),
+        'saes': ('SAEs', lambda: load_model('model/saes.h5', compile=False)),
+    }
+    selected = ['lstm', 'gru', 'saes'] if 'all' in args.model else list(dict.fromkeys(args.model))
+    models = [model_loaders[key][1]() for key in selected]
+    names = [model_loaders[key][0] for key in selected]
 
     lag = 12
     file1 = 'data/train.csv'
